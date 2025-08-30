@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decidir Home/Visitante</title>
+<style>
+  :root {
+    --bg:#0a0f1c;
+    --panel:#121c33;
+    --accent:#facc15; /* amarillo vivo */
+    --home:#22c55e;   /* verde */
+    --away:#ef4444;   /* rojo */
+    --text:#f1f5f9;
+  }
+  body {
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, sans-serif;
+    background:linear-gradient(180deg,#0a0f1c,#101a30);
+    color:var(--text);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    padding:16px;
+  }
+  .card {
+    background:var(--panel);
+    border-radius:20px;
+    padding:20px;
+    width:100%;
+    max-width:420px;
+    box-shadow:0 8px 25px rgba(0,0,0,.6);
+  }
+  h1 {
+    text-align:center;
+    font-size:1.3rem;
+    margin-bottom:18px;
+    color:var(--accent);
+  }
+  label {
+    font-size:.85rem;
+    margin-bottom:6px;
+    display:block;
+  }
+  select {
+    width:100%;
+    padding:12px 14px;
+    border-radius:12px;
+    border:none;
+    background:#1e293b;
+    color:var(--text);
+    font-size:1rem;
+    margin-bottom:14px;
+  }
+  .result {
+    margin-top:16px;
+    padding:20px;
+    border-radius:16px;
+    text-align:center;
+    font-weight:700;
+    font-size:1.1rem;
+  }
+  .home { background:#052e16; color:var(--home); }
+  .away { background:#450a0a; color:var(--away); margin-top:12px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Home o Visitante</h1>
+  <label for="teamA">Equipo A</label>
+  <select id="teamA"></select>
+  <label for="teamB">Equipo B</label>
+  <select id="teamB"></select>
+
+  <div id="resultBox" style="display:none">
+    <div class="result home" id="homeBox"></div>
+    <div class="result away" id="awayBox"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const TEAMS = [
+    "Mets","Reds","Rangers","Brewers","Tigers","Royals","Guardians",
+    "Giants","Marlins","Athletics","Blue Jays","Pirates","Astros","Braves"
+  ].sort();
+
+  const SEVEN_HOME_TEAMS = new Set([
+    "Astros","Blue Jays","Guardians","Marlins","Mets","Rangers","Tigers"
+  ]);
+
+  const quotas = {};
+  TEAMS.forEach(t => quotas[t] = SEVEN_HOME_TEAMS.has(t) ? 7 : 6);
+
+  const matchup = new Map();
+  for (let i=0;i<TEAMS.length;i++){
+    for (let j=i+1;j<TEAMS.length;j++){
+      const a = TEAMS[i], b = TEAMS[j];
+      let home;
+      if (quotas[a] > quotas[b]) home = a;
+      else if (quotas[b] > quotas[a]) home = b;
+      else home = a;
+      const away = home === a ? b : a;
+      matchup.set(`${a}|${b}`, {home,away});
+      quotas[home]--;
+    }
+  }
+
+  const selA=document.getElementById("teamA"), selB=document.getElementById("teamB");
+  TEAMS.forEach(t=>{
+    selA.innerHTML += `<option value="${t}">${t}</option>`;
+    selB.innerHTML += `<option value="${t}">${t}</option>`;
+  });
+
+  function normalize(a,b){ return a<b?`${a}|${b}`:`${b}|${a}`; }
+
+  function showResult(){
+    const a=selA.value, b=selB.value;
+    if(!a||!b||a===b){document.getElementById("resultBox").style.display="none";return;}
+    const rec = matchup.get(normalize(a,b));
+    document.getElementById("homeBox").textContent=`🏟️ HOME CLUB: ${rec.home}`;
+    document.getElementById("awayBox").textContent=`🛫 VISITANTE: ${rec.away}`;
+    document.getElementById("resultBox").style.display="block";
+  }
+  selA.addEventListener("change",showResult);
+  selB.addEventListener("change",showResult);
+})();
+</script>
+</body>
+</html>
